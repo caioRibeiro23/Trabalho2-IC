@@ -1,2 +1,0 @@
-# O algoritmo usa só a biblioteca padrão do Python 3.
-# Instâncias: https://familytsp.rd.ciencias.ulisboa.pt/cftsp-instances/
