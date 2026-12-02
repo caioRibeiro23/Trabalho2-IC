@@ -30,3 +30,6 @@ target_link_libraries(f_cvrp_instance PRIVATE f_cvrp)
 
 add_executable(f_cvrp_construtive tests/test_construtive.cpp src/visualization.cpp)
 target_link_libraries(f_cvrp_construtive PRIVATE f_cvrp)
+
+add_executable(f_cvrp_sa tests/test_sa.cpp)
+target_link_libraries(f_cvrp_sa PRIVATE f_cvrp)
