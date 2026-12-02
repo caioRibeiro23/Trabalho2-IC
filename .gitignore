@@ -5,3 +5,4 @@ resultados/
 build/
 build-*/
 cmake-build-*/
+views/
