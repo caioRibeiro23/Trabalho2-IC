@@ -24,9 +24,6 @@ target_link_libraries(f_cvrp_main PRIVATE f_cvrp)
 add_executable(f_cvrp_experiments experiments/run.cpp)
 target_link_libraries(f_cvrp_experiments PRIVATE f_cvrp)
 
-add_executable(f_cvrp_example tests/test_example.cpp)
-target_link_libraries(f_cvrp_example PRIVATE f_cvrp)
-
 add_executable(f_cvrp_instance tests/test_instance.cpp)
 target_link_libraries(f_cvrp_instance PRIVATE f_cvrp)
 

@@ -16,7 +16,6 @@ https://familytsp.rd.ciencias.ulisboa.pt/cftsp-instances/
 - `include/search.hpp` declara Recozido Simulado, Busca Tabu e o ciclo híbrido.
 - `src/` contém as implementações correspondentes e o programa principal.
 - `experiments/run.cpp` é o ponto de entrada dos experimentos.
-- `tests/test_example.cpp` mantém o exemplo das três famílias.
 - `CMakeLists.txt` configura a compilação com CMake e C++17.
 
 As funções do algoritmo permanecem sem implementação. Seus corpos lançam
@@ -80,12 +79,6 @@ Exemplo:
 
 ```powershell
 .\build\f_cvrp_experiments.exe
-```
-
-**Executar o exemplo das três famílias:**
-
-```powershell
-.\build\f_cvrp_example.exe
 ```
 
 > **Observação:** os algoritmos ainda não foram implementados. Portanto, os executáveis servem para verificar a estrutura do projeto e informar quais funcionalidades ainda estão pendentes.

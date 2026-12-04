@@ -17,7 +17,7 @@ int main(int argc, char* argv[]) {
     try {
         // O caminho da instancia deve ser informado como argumento.
         if (argc < 2) {
-            std::cerr << "Uso: f_cvrp_example <caminho_da_instancia>\n";
+            std::cerr << "Uso: f_cvrp_instance <caminho_da_instancia>\n";
             return 1;
         }
 
