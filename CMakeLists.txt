@@ -33,3 +33,6 @@ target_link_libraries(f_cvrp_construtive PRIVATE f_cvrp)
 
 add_executable(f_cvrp_sa tests/test_sa.cpp)
 target_link_libraries(f_cvrp_sa PRIVATE f_cvrp)
+
+add_executable(f_cvrp_tabu tests/test_tabu.cpp)
+target_link_libraries(f_cvrp_tabu PRIVATE f_cvrp)
