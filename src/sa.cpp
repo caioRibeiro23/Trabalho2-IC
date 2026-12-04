@@ -7,6 +7,7 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
+#include <chrono>
 
 namespace {
 
@@ -323,7 +324,8 @@ Solution sa_stage(
     double alpha,
     double t_min,
     int max_iterations,
-    std::mt19937_64& rng
+    std::mt19937_64& rng,
+    SearchDeadline deadline
 ) {
     if (temperature <= 0.0) {
         throw std::invalid_argument("A temperatura inicial deve ser positiva.");
@@ -350,7 +352,7 @@ Solution sa_stage(
     int repair_iterations = 0;
 
     while (!is_feasible(instance, current) &&
-           repair_iterations < max_iterations) {
+           repair_iterations < max_iterations && std::chrono::steady_clock::now() < deadline) {
 
         MoveResult neighbor = try_generate_neighbor(
             instance, current, rng, true
@@ -384,11 +386,15 @@ Solution sa_stage(
 
     int iterations = 0;
 
-    while (temperature > t_min && iterations < max_iterations) {
+    while (temperature > t_min && iterations < max_iterations && std::chrono::steady_clock::now() < deadline) {
 
         MoveResult neighbor = try_generate_neighbor(
             instance, current, rng, false
         );
+
+        if (std::chrono::steady_clock::now() >= deadline) {
+            break;
+        }
 
         if (neighbor.valid) {
             Solution candidate = neighbor.solution.copy();

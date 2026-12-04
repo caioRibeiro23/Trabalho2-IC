@@ -12,7 +12,7 @@ add_library(f_cvrp
     src/operators.cpp
     src/sa.cpp
     src/tabu.cpp
-    src/hybrid.cpp
+    src/search.cpp
 )
 target_include_directories(f_cvrp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
@@ -36,3 +36,6 @@ target_link_libraries(f_cvrp_sa PRIVATE f_cvrp)
 
 add_executable(f_cvrp_tabu tests/test_tabu.cpp)
 target_link_libraries(f_cvrp_tabu PRIVATE f_cvrp)
+
+add_executable(f_cvrp_search tests/test_search.cpp)
+target_link_libraries(f_cvrp_search PRIVATE f_cvrp)

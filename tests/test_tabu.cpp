@@ -5,7 +5,12 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include <chrono>
 
+SearchDeadline create_deadline() {
+    return std::chrono::steady_clock::now()
+        + std::chrono::seconds(60);
+}
 
 // Lança uma exceção quando uma condição do teste falha.
 void check(bool condition, const std::string& message) {
@@ -241,7 +246,8 @@ void test_tabu_optimization() {
         5,          // Tabu tenure
         200,        // Maximo de iteracoes
         40,         // Limite de estagnacao
-        initial     // Melhor solucao global conhecida
+        initial,
+        create_deadline()     // Melhor solucao global conhecida
     );
 
     std::cout << "Custo final: " << result.cost << '\n';
@@ -275,13 +281,15 @@ void test_tabu_constraints() {
 
     Solution initial = create_initial_solution(instance);
 
+
     Solution result = tabu_stage(
         instance,
         initial,
         5,
         200,
         40,
-        initial
+        initial,
+        create_deadline()
     );
 
     // Verifica capacidade, famílias, clientes, cargas e custo.
@@ -316,7 +324,7 @@ void test_tabu_invalid_parameters() {
     bool tenure_error = false;
 
     try {
-        tabu_stage(instance, initial, 0, 100, 20, initial);
+        tabu_stage(instance, initial, 0, 100, 20, initial,create_deadline());
     }
     catch (const std::invalid_argument&) {
         tenure_error = true;
@@ -331,7 +339,7 @@ void test_tabu_invalid_parameters() {
     bool iterations_error = false;
 
     try {
-        tabu_stage(instance, initial, 5, 0, 20, initial);
+        tabu_stage(instance, initial, 5, 0, 20, initial,create_deadline());
     }
     catch (const std::invalid_argument&) {
         iterations_error = true;
@@ -346,7 +354,7 @@ void test_tabu_invalid_parameters() {
     bool stagnant_error = false;
 
     try {
-        tabu_stage(instance, initial, 5, 100, 0, initial);
+        tabu_stage(instance, initial, 5, 100, 0, initial,create_deadline());
     }
     catch (const std::invalid_argument&) {
         stagnant_error = true;
@@ -403,7 +411,8 @@ void test_tabu_infeasible_solution() {
             5,
             100,
             20,
-            initial
+            initial,
+            create_deadline()
         );
     }
     catch (const std::invalid_argument&) {
@@ -420,12 +429,52 @@ void test_tabu_infeasible_solution() {
 }
 
 // ============================================================
+// TESTE 5: PRAZO EXPIRADO
+// ============================================================
+
+void test_tabu_expired_deadline() {
+    std::cout << "\n=== TESTE 5: PRAZO EXPIRADO ===\n";
+
+    Instance instance = create_instance();
+
+    Solution initial = create_initial_solution(instance);
+
+    // Cria um prazo que já terminou.
+    SearchDeadline deadline =
+        std::chrono::steady_clock::now()
+        - std::chrono::seconds(1);
+
+    Solution result = tabu_stage(
+        instance,
+        initial,
+        5,
+        200,
+        40,
+        initial,
+        deadline
+    );
+
+    // Sem tempo disponível, deve retornar a solução inicial.
+    check(
+        result.cost == initial.cost,
+        "A Busca Tabu deveria retornar a solucao inicial "
+        "quando o prazo ja estivesse expirado."
+    );
+
+    validate_solution(instance, result);
+
+    std::cout << "Prazo expirado identificado corretamente.\n";
+    std::cout << "Solucao inicial retornada sem alteracoes.\n";
+
+    std::cout << "Teste de prazo expirado passou!\n";
+}
+
+// ============================================================
 // MAIN
 // ============================================================
 
 int main() {
     try {
-
         std::cout << "========================================\n";
         std::cout << "    TESTES UNITARIOS: BUSCA TABU\n";
         std::cout << "========================================\n";
@@ -438,6 +487,8 @@ int main() {
 
         test_tabu_infeasible_solution();
 
+        test_tabu_expired_deadline();
+
         std::cout << "\n========================================\n";
         std::cout << " TODOS OS TESTES PASSARAM!\n";
         std::cout << "========================================\n";
@@ -445,9 +496,7 @@ int main() {
         return 0;
     }
     catch (const std::exception& error) {
-
         std::cerr << "\n" << error.what() << '\n';
-
         return 1;
     }
 }

@@ -1,29 +1,56 @@
-#pragma once
+#ifndef SEARCH_HPP
+#define SEARCH_HPP
 
 #include "instance.hpp"
 #include "solution.hpp"
 
 #include <random>
+#include <chrono>
+
+using SearchDeadline = std::chrono::steady_clock::time_point;
 
 struct SearchConfig {
+    // Parâmetros do Simulated Annealing
     double temperature;
     double alpha;
     double minimum_temperature;
     int sa_max_iterations;
+
+    // Parâmetros da Busca Tabu
     int tabu_tenure;
     int tabu_max_iterations;
     int stagnant_limit;
+
+    // Parâmetros da busca híbrida
+    int max_cycles;
+    double max_execution_time;
 };
 
-/** Devolve a melhor solução encontrada nesta etapa de Recozido Simulado. */
-Solution sa_stage(const Instance&, const Solution&, double temperature,
-                  double alpha, double t_min, int max_iterations,
-                  std::mt19937_64& rng);
+Solution sa_stage(
+    const Instance& instance,
+    const Solution& initial,
+    double temperature,
+    double alpha,
+    double t_min,
+    int max_iterations,
+    std::mt19937_64& rng,
+    SearchDeadline deadline
+);
 
-/** Devolve a melhor solução encontrada nesta etapa de Busca Tabu. */
-Solution tabu_stage(const Instance&, const Solution&, int tenure,
-                    int max_iterations, int stagnant_limit,
-                    const Solution& global_best);
+Solution tabu_stage(
+    const Instance& instance,
+    const Solution& initial,
+    int tenure,
+    int max_iterations,
+    int stagnant_limit,
+    const Solution& global_best,
+    SearchDeadline deadline
+);
 
-/** Devolve a melhor solução global do ciclo híbrido. */
-Solution solve(const Instance&, const SearchConfig&, std::mt19937_64& rng);
+Solution solve(
+    const Instance& instance,
+    const SearchConfig& config,
+    std::mt19937_64& rng
+);
+
+#endif

@@ -5,6 +5,11 @@
 #include <algorithm>
 #include <stdexcept>
 #include <vector>
+#include <chrono>
+
+bool deadline_reached(const SearchDeadline& deadline) {
+    return std::chrono::steady_clock::now() >= deadline;
+}
 
 namespace {
     enum MoveType {
@@ -160,7 +165,8 @@ namespace {
         std::vector<TabuMove>& tabu_list,
         int iteration,
         bool& found,
-        Candidate& best_candidate
+        Candidate& best_candidate,
+        SearchDeadline deadline
     ) {
 
         for (int from = 0; from < static_cast<int>(current.routes.size()); ++from) {
@@ -184,6 +190,10 @@ namespace {
                     for (int position = 0;
                         position <= destination_size;
                         ++position) {
+
+                        if (deadline_reached(deadline)) {
+                            return;
+                        }
 
                         MoveResult result = relocate(
                             instance, current,
@@ -234,6 +244,7 @@ namespace {
         std::vector<TabuMove>& tabu_list,
         int iteration,
         bool& found,
+        SearchDeadline deadline,
         Candidate& best_candidate
     ) {
 
@@ -249,6 +260,10 @@ namespace {
 
             for (int j = i + 1; j < static_cast<int>(customers.size()); ++j) {
 
+                if (deadline_reached(deadline)) {
+                    return;
+                }
+                
                 int a = customers[i];
                 int b = customers[j];
 
@@ -292,7 +307,8 @@ namespace {
         std::vector<TabuMove>& tabu_list,
         int iteration,
         bool& found,
-        Candidate& best_candidate
+        Candidate& best_candidate,
+        SearchDeadline deadline
     ) {
 
         for (int r = 0; r < static_cast<int>(current.routes.size()); ++r) {
@@ -302,6 +318,10 @@ namespace {
             for (int i = 0; i < size; ++i) {
 
                 for (int j = i + 1; j < size; ++j) {
+
+                    if (deadline_reached(deadline)) {
+                        return;
+                    }
 
                     MoveResult result = two_opt(
                         instance, current, r, i, j
@@ -346,6 +366,7 @@ namespace {
         std::vector<TabuMove>& tabu_list,
         int iteration,
         bool& found,
+        SearchDeadline deadline,
         Candidate& best_candidate
     ) {
 
@@ -363,6 +384,10 @@ namespace {
                     for (int position = 0;
                         position <= size_after_removal;
                         ++position) {
+
+                        if (deadline_reached(deadline)) {
+                            return;
+                        }
 
                         MoveResult result = in_out(
                             instance,
@@ -420,7 +445,8 @@ Solution tabu_stage(
     int tenure,
     int max_iterations,
     int stagnant_limit,
-    const Solution& global_best
+    const Solution& global_best,
+    SearchDeadline deadline
 ) {
 
     // --------------------------------------------------------
@@ -462,6 +488,10 @@ Solution tabu_stage(
 
     for (int iteration = 1; iteration <= max_iterations;++iteration) {
 
+        if (deadline_reached(deadline)) {
+            break;
+        }
+
         bool found = false;
 
         Candidate best_candidate;
@@ -473,26 +503,42 @@ Solution tabu_stage(
         generate_relocate_candidates(
             instance, current, global_best,
             tabu_list, iteration,
-            found, best_candidate
+            found, best_candidate, deadline
         );
+
+        if (deadline_reached(deadline)) {
+            return best;
+        }
 
         generate_swap_candidates(
             instance, current, global_best,
             tabu_list, iteration,
-            found, best_candidate
+            found,deadline, best_candidate
         );
+
+        if (deadline_reached(deadline)) {
+            return best;
+        }
 
         generate_two_opt_candidates(
             instance, current, global_best,
             tabu_list, iteration,
-            found, best_candidate
+            found, best_candidate, deadline
         );
+
+        if (deadline_reached(deadline)) {
+            return best;
+        }
 
         generate_in_out_candidates(
             instance, current, global_best,
             tabu_list, iteration,
-            found, best_candidate
+            found,deadline, best_candidate
         );
+
+        if (deadline_reached(deadline)) {
+            return best;
+        }
 
         // ----------------------------------------------------
         // 3.2 Verificar se existe algum vizinho permitido

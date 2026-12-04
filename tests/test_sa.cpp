@@ -2,9 +2,11 @@
 #include "solution.hpp"
 
 #include <cmath>
+#include <chrono>
 #include <iostream>
 #include <random>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 // Lança uma exceção quando uma condição do teste falha.
@@ -12,6 +14,11 @@ void check(bool condition, const std::string& message) {
     if (!condition) {
         throw std::runtime_error("FALHA: " + message);
     }
+}
+
+// Cria um prazo de 60 segundos para os testes.
+SearchDeadline create_deadline() {
+    return std::chrono::steady_clock::now() + std::chrono::seconds(60);
 }
 
 // Cria uma instância pequena para o teste.
@@ -24,25 +31,16 @@ Instance create_test_instance() {
     instance.num_vehicles = 2;
     instance.capacity = 8;
 
-    // Cada família possui quatro clientes.
     instance.family_sizes = {4, 4};
-
-    // Precisamos visitar dois clientes de cada família.
     instance.required_visits = {2, 2};
-
-    // Demanda de cada cliente de cada família.
     instance.family_demands = {2, 3};
 
-    // Índice 0 reservado ao depósito.
-    // Clientes 1 a 4 pertencem à família 0.
-    // Clientes 5 a 8 pertencem à família 1.
     instance.client_family = {
         -1,
         0, 0, 0, 0,
         1, 1, 1, 1
     };
 
-    // Matriz de custos (depósito + 8 clientes).
     instance.costs.resize(9, std::vector<int>(9, 0));
 
     for (int i = 0; i <= instance.num_clients; ++i) {
@@ -65,39 +63,24 @@ Solution create_initial_solution(const Instance& instance) {
         {5, 6}
     };
 
-    // Clientes que não foram selecionados.
     solution.unvisited = {3, 4, 7, 8};
-
-    // Cargas iniciais: família 0 = 2 + 2; família 1 = 3 + 3.
     solution.loads = {4, 6};
-
     solution.cost = total_cost(instance, solution.routes);
 
     return solution;
 }
 
+// Cria uma solução inicial inviável por excesso de capacidade.
 Solution create_infeasible_solution(const Instance& instance) {
     Solution solution;
-
-    // Família 0: clientes 1 e 2 (demanda total 4).
-    // Família 1: clientes 5 e 6 (demanda total 6).
-    //
-    // Todos começam na mesma rota.
-    // Carga da rota 0: 4 + 6 = 10.
-    // Capacidade: 8.
-    //
-    // A rota 1 começa vazia.
 
     solution.routes = {
         {1, 2, 5, 6},
         {}
     };
 
-    // Clientes não selecionados.
     solution.unvisited = {3, 4, 7, 8};
-
     solution.loads = {10, 0};
-
     solution.cost = total_cost(instance, solution.routes);
 
     return solution;
@@ -197,12 +180,12 @@ void test_sa_repair() {
         0.95,
         0.01,
         500,
-        rng
+        rng,
+        create_deadline()
     );
 
     std::cout << "Custo final: " << result.cost << '\n';
 
-    // Verifica se o SA conseguiu reparar as rotas.
     check(
         check_capacity(instance, result),
         "O SA nao conseguiu reparar a capacidade dos veiculos."
@@ -256,30 +239,89 @@ void test_sa_optimization() {
         0.95,
         0.01,
         500,
-        rng
+        rng,
+        create_deadline()
     );
 
     std::cout << "Custo inicial: " << initial.cost << '\n';
     std::cout << "Custo final: " << result.cost << '\n';
 
-    check(check_capacity(instance, result),
-          "Uma ou mais rotas ultrapassaram a capacidade.");
+    check(
+        check_capacity(instance, result),
+        "Uma ou mais rotas ultrapassaram a capacidade."
+    );
 
-    check(check_family_visits(instance, result),
-          "Quantidade de visitas por familia incorreta.");
+    check(
+        check_family_visits(instance, result),
+        "Quantidade de visitas por familia incorreta."
+    );
 
-    check(check_customers(instance, result),
-          "Existem clientes duplicados ou ausentes.");
+    check(
+        check_customers(instance, result),
+        "Existem clientes duplicados ou ausentes."
+    );
 
     double calculated_cost = total_cost(instance, result.routes);
 
-    check(std::abs(result.cost - calculated_cost) < 0.000001,
-          "Custo total calculado incorretamente.");
+    check(
+        std::abs(result.cost - calculated_cost) < 0.000001,
+        "Custo total calculado incorretamente."
+    );
 
-    check(result.cost <= initial.cost,
-          "A melhor solucao e pior que a inicial.");
+    check(
+        result.cost <= initial.cost,
+        "A melhor solucao e pior que a inicial."
+    );
 
     std::cout << "[OK] Otimizacao de solucao viavel.\n";
+}
+
+void test_sa_expired_deadline() {
+    std::cout << "\n=== TESTE: SA COM PRAZO EXPIRADO ===\n";
+
+    Instance instance = create_test_instance();
+    Solution initial = create_initial_solution(instance);
+
+    std::mt19937_64 rng(42);
+
+    // O prazo já expirou antes do início do SA.
+    SearchDeadline deadline =
+        std::chrono::steady_clock::now() - std::chrono::seconds(1);
+
+    Solution result = sa_stage(
+        instance,
+        initial,
+        100.0,
+        0.95,
+        0.01,
+        500,
+        rng,
+        deadline
+    );
+
+    // Como não há tempo para executar iterações,
+    // o SA deve retornar a melhor solução já conhecida.
+    check(
+        std::abs(result.cost - initial.cost) < 0.000001,
+        "O SA nao retornou a solucao inicial com prazo expirado."
+    );
+
+    check(
+        check_capacity(instance, result),
+        "A solucao retornada com prazo expirado e inviavel."
+    );
+
+    check(
+        check_family_visits(instance, result),
+        "A quantidade de visitas por familia foi alterada."
+    );
+
+    check(
+        check_customers(instance, result),
+        "A solucao retornada possui clientes duplicados ou ausentes."
+    );
+
+    std::cout << "[OK] SA respeitou o prazo expirado.\n";
 }
 
 int main() {
@@ -287,8 +329,8 @@ int main() {
         std::cout << "=== TESTES UNITARIOS: SIMULATED ANNEALING ===\n";
 
         test_sa_optimization();
-
         test_sa_repair();
+        test_sa_expired_deadline();
 
         std::cout << "\nTODOS OS TESTES PASSARAM!\n";
 
