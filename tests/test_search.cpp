@@ -1,6 +1,7 @@
 #include "search.hpp"
 #include "instance.hpp"
 #include "solution.hpp"
+#include "validation.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -48,115 +49,6 @@ Instance create_instance() {
     }
 
     return instance;
-}
-
-// Verifica se a solução respeita todas as restrições.
-void validate_solution(
-    const Instance& instance,
-    const Solution& solution
-) {
-    check(
-        static_cast<int>(solution.routes.size()) == instance.num_vehicles,
-        "Quantidade incorreta de rotas."
-    );
-
-    check(
-        static_cast<int>(solution.loads.size()) == instance.num_vehicles,
-        "Quantidade incorreta de cargas."
-    );
-
-    std::vector<int> visits(instance.num_families, 0);
-    std::vector<bool> visited(instance.num_clients + 1, false);
-
-    // Verifica as rotas.
-    for (int r = 0; r < instance.num_vehicles; r++) {
-        const auto& route = solution.routes[r];
-
-        check(!route.empty(), "Existe uma rota vazia.");
-
-        int calculated_load = 0;
-
-        for (int client : route) {
-            check(
-                client >= 1 && client <= instance.num_clients,
-                "Identificador de cliente invalido."
-            );
-
-            check(
-                !visited[client],
-                "Cliente duplicado nas rotas."
-            );
-
-            visited[client] = true;
-
-            int family = instance.client_family[client];
-
-            visits[family]++;
-
-            calculated_load += instance.family_demands[family];
-        }
-
-        check(
-            calculated_load == solution.loads[r],
-            "Carga armazenada diferente da carga calculada."
-        );
-
-        check(
-            calculated_load <= instance.capacity,
-            "Capacidade do veiculo excedida."
-        );
-    }
-
-    // Verifica as visitas exigidas por família.
-    for (int f = 0; f < instance.num_families; f++) {
-        check(
-            visits[f] == instance.required_visits[f],
-            "Quantidade de visitas incorreta para uma familia."
-        );
-    }
-
-    // Verifica a lista de clientes não visitados.
-    std::vector<bool> listed_unvisited(
-        instance.num_clients + 1,
-        false
-    );
-
-    for (int client : solution.unvisited) {
-        check(
-            client >= 1 && client <= instance.num_clients,
-            "Cliente invalido em unvisited."
-        );
-
-        check(
-            !listed_unvisited[client],
-            "Cliente duplicado em unvisited."
-        );
-
-        check(
-            !visited[client],
-            "Cliente aparece nas rotas e em unvisited."
-        );
-
-        listed_unvisited[client] = true;
-    }
-
-    for (int client = 1; client <= instance.num_clients; client++) {
-        check(
-            visited[client] || listed_unvisited[client],
-            "Cliente ausente das rotas e de unvisited."
-        );
-    }
-
-    // Verifica o custo armazenado.
-    double calculated_cost = total_cost(
-        instance,
-        solution.routes
-    );
-
-    check(
-        std::abs(calculated_cost - solution.cost) < 0.000001,
-        "Custo armazenado diferente do custo calculado."
-    );
 }
 
 // Configuração utilizada nos testes.

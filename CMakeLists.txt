@@ -13,6 +13,8 @@ add_library(f_cvrp
     src/sa.cpp
     src/tabu.cpp
     src/search.cpp
+    src/validation.cpp
+    src/visualization.cpp
 )
 target_include_directories(f_cvrp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
