@@ -4,6 +4,19 @@
 #include <chrono>
 #include <stdexcept>
 
+namespace {
+
+bool fits_capacity(const Instance& instance, const Solution& solution) {
+    for (int load : solution.loads) {
+        if (load > instance.capacity) {
+            return false;
+        }
+    }
+    return true;
+}
+
+}  // namespace
+
 Solution solve(
     const Instance& instance,
     const SearchConfig& config,
@@ -21,7 +34,6 @@ Solution solve(
         );
     }
 
-    // Marca o início da execução.
     const auto start_time = std::chrono::steady_clock::now();
 
     const auto deadline = start_time +
@@ -29,30 +41,21 @@ Solution solve(
         std::chrono::duration<double>(config.max_execution_time)
     );
 
-    // Algoritmo construtivo
-    Solution current = build_initial(instance);
+    // A gulosa continua sendo o começo. Se ela já cabe em Q, é o primeiro melhor.
+    Solution current = build_initial(instance, rng);
 
+    bool has_best = fits_capacity(instance, current);
     Solution global_best = current;
 
-    // Executa os ciclos de SA seguido de Busca Tabu.
     for (int cycle = 1; cycle <= config.max_cycles; cycle++) {
-
-        // Verifica o tempo antes de iniciar um novo ciclo.
-        auto current_time = std::chrono::steady_clock::now();
-
-        double elapsed_time =
-            std::chrono::duration<double>(
-                current_time - start_time
-            ).count();
+        const auto current_time = std::chrono::steady_clock::now();
+        const double elapsed_time =
+            std::chrono::duration<double>(current_time - start_time).count();
 
         if (elapsed_time >= config.max_execution_time) {
             break;
         }
 
-        // ETAPA 1: SIMULATED ANNEALING
-        //
-        // A temperatura volta ao valor inicial em cada ciclo.
-        // O SA começa a partir da solução devolvida pela Busca Tabu no ciclo anterior.
         Solution sa_result = sa_stage(
             instance,
             current,
@@ -64,18 +67,16 @@ Solution solve(
             deadline
         );
 
-        // Atualiza a melhor solução global caso o SA encontre uma solução melhor.
-        if (sa_result.cost < global_best.cost) {
+        // A solução estourada não entra na comparação de custo.
+        if (!has_best || sa_result.cost < global_best.cost) {
             global_best = sa_result;
+            has_best = true;
         }
 
         if (std::chrono::steady_clock::now() >= deadline) {
             break;
         }
 
-        // ETAPA 2: BUSCA TABU
-        // A Busca Tabu começa a partir do resultado do SA.
-        // A melhor solução global é utilizada no critério de aspiração.
         Solution tabu_result = tabu_stage(
             instance,
             sa_result,
@@ -86,13 +87,17 @@ Solution solve(
             deadline
         );
 
-        // Atualiza a melhor solução global caso a Busca Tabu encontre uma solução melhor.
         if (tabu_result.cost < global_best.cost) {
             global_best = tabu_result;
         }
 
-        // O próximo ciclo começa a partir da melhor solução encontrada pela etapa de Busca Tabu.
         current = tabu_result;
+    }
+
+    if (!has_best) {
+        throw std::runtime_error(
+            "Nenhuma solucao viavel foi encontrada."
+        );
     }
 
     return global_best;

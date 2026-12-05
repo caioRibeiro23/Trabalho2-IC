@@ -37,6 +37,7 @@ namespace {
 constexpr int kWorkers = 4;
 constexpr unsigned long long kFirstSeed = 1;
 constexpr unsigned long long kLastSeed = 10;
+constexpr int kMaxErrorRetries = 3;
 const char* kRunsFile = "resultados/execucoes.csv";
 const char* kSummaryFile = "resultados/resumo.csv";
 const char* kBksFile = "resultados/bks.csv";
@@ -68,8 +69,13 @@ std::string quote(const std::string& text) {
     return out;
 }
 
-std::unordered_set<std::string> load_done() {
-    std::unordered_set<std::string> done;
+struct Progress {
+    std::unordered_set<std::string> done_ok;
+    std::unordered_map<std::string, int> error_attempts;
+};
+
+Progress load_progress() {
+    Progress progress;
     std::ifstream in(kRunsFile);
     std::string line;
     std::getline(in, line);
@@ -81,13 +87,25 @@ std::unordered_set<std::string> load_done() {
         std::stringstream stream(line);
         std::string name;
         std::string seed;
+        std::string cost;
+        std::string time;
+        std::string status;
         std::getline(stream, name, ',');
         std::getline(stream, seed, ',');
-        if (!name.empty() && !seed.empty()) {
-            done.insert(name + "#" + seed);
+        std::getline(stream, cost, ',');
+        std::getline(stream, time, ',');
+        std::getline(stream, status, ',');
+
+        if (!name.empty() && !seed.empty() && !status.empty()) {
+            const std::string key = name + "#" + seed;
+            if (status == "ok") {
+                progress.done_ok.insert(key);
+            } else if (status == "erro") {
+                ++progress.error_attempts[key];
+            }
         }
     }
-    return done;
+    return progress;
 }
 
 std::mutex jobs_mutex;
@@ -283,7 +301,7 @@ int main(int argc, char* argv[]) {
     }
 
     fs::create_directories("resultados");
-    const auto done = load_done();
+    const auto progress = load_progress();
     const bool file_exists = fs::exists(kRunsFile);
 
     for (const fs::directory_entry& entry : fs::directory_iterator(folder)) {
@@ -293,7 +311,11 @@ int main(int argc, char* argv[]) {
         for (unsigned long long seed = kFirstSeed; seed <= kLastSeed; ++seed) {
             const std::string key =
                 entry.path().filename().string() + "#" + std::to_string(seed);
-            if (!done.count(key)) {
+            const auto attempts = progress.error_attempts.find(key);
+            const int error_tries = attempts == progress.error_attempts.end()
+                ? 0
+                : attempts->second;
+            if (!progress.done_ok.count(key) && error_tries < kMaxErrorRetries) {
                 jobs.push_back(Job{entry.path(), seed});
             }
         }

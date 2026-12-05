@@ -237,9 +237,24 @@ bool construct_with_order(
     return true;
 }
 
+int total_excess(const Instance& instance, const Solution& solution) {
+    int excess = 0;
+    for (int load : solution.loads) {
+        if (load > instance.capacity) {
+            excess += load - instance.capacity;
+        }
+    }
+    return excess;
+}
+
 } // namespace
 
 Solution build_initial(const Instance& instance) {
+    std::mt19937_64 rng(42);
+    return build_initial(instance, rng);
+}
+
+Solution build_initial(const Instance& instance, std::mt19937_64& rng) {
 
     // Validações básicas da instância.
     if (instance.num_clients < 0 ||
@@ -340,8 +355,6 @@ Solution build_initial(const Instance& instance) {
     orders.push_back(by_individual_demand);
 
     // Adiciona algumas ordens aleatórias para diversificar as tentativas.
-    std::mt19937 generator(42);
-
     for (int attempt = 0; attempt < 10; ++attempt) {
 
         std::vector<int> shuffled = original_order;
@@ -349,7 +362,7 @@ Solution build_initial(const Instance& instance) {
         std::shuffle(
             shuffled.begin(),
             shuffled.end(),
-            generator
+            rng
         );
 
         orders.push_back(shuffled);
@@ -386,16 +399,33 @@ Solution build_initial(const Instance& instance) {
         }
     }
 
-    // Se nenhuma tentativa funcionou, utiliza a última ordem
-    // permitindo temporariamente ultrapassar a capacidade.
-    if (construct_with_order(
-            instance,
-            family_clients,
-            unique_orders.back(),
-            true,
-            solution
-        )) {
-        return solution;
+    // Se nenhuma ordem coube, fica a de menor excesso.
+    bool found = false;
+    int best_excess = 0;
+    Solution best_overload;
+
+    for (const auto& order : unique_orders) {
+        Solution candidate;
+        if (!construct_with_order(
+                instance,
+                family_clients,
+                order,
+                true,
+                candidate
+            )) {
+            continue;
+        }
+
+        const int excess = total_excess(instance, candidate);
+        if (!found || excess < best_excess) {
+            found = true;
+            best_excess = excess;
+            best_overload = candidate;
+        }
+    }
+
+    if (found) {
+        return best_overload;
     }
 
     throw std::runtime_error(

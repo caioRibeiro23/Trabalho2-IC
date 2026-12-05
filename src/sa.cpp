@@ -349,22 +349,20 @@ Solution sa_stage(
     // FASE 1: REPARAÇÃO DA SOLUÇÃO
     // ---------------------------------------------------------
 
-    int repair_iterations = 0;
+        int repair_iterations = 0;
 
     while (!is_feasible(instance, current) &&
-           repair_iterations < max_iterations && std::chrono::steady_clock::now() < deadline) {
+           repair_iterations < max_iterations &&
+           std::chrono::steady_clock::now() < deadline) {
 
         MoveResult neighbor = try_generate_neighbor(
             instance, current, rng, true
         );
 
-        // Não foi possível encontrar um movimento válido.
-        if (!neighbor.valid) {
-            break;
+        // Os operadores já recusam o que não diminui o excesso.
+        if (neighbor.valid) {
+            current = neighbor.solution.copy();
         }
-
-        // Os operadores já verificam se o movimento reduz o excesso.
-        current = neighbor.solution.copy();
 
         ++repair_iterations;
     }
