@@ -383,20 +383,32 @@ Solution build_initial(const Instance& instance, std::mt19937_64& rng) {
         }
     }
 
-    Solution solution;
+    // Entre as ordens que cabem em Q, fica a de menor custo.
+    bool found_feasible = false;
+    double best_cost = 0.0;
+    Solution best_feasible;
 
-    // Primeiro tenta construir soluções que respeitem a capacidade.
     for (const auto& order : unique_orders) {
-
-        if (construct_with_order(
+        Solution candidate;
+        if (!construct_with_order(
                 instance,
                 family_clients,
                 order,
                 false,
-                solution
+                candidate
             )) {
-            return solution;
+            continue;
         }
+
+        if (!found_feasible || candidate.cost < best_cost) {
+            found_feasible = true;
+            best_cost = candidate.cost;
+            best_feasible = candidate;
+        }
+    }
+
+    if (found_feasible) {
+        return best_feasible;
     }
 
     // Se nenhuma ordem coube, fica a de menor excesso.

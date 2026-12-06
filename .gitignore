@@ -1,6 +1,8 @@
 .idea/
 .vscode/
 resultados/
+resultados_piloto/
+instances/piloto/
 *.log
 build/
 build-*/

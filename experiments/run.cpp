@@ -51,7 +51,7 @@ SearchConfig default_config() {
     config.tabu_tenure = 5;
     config.tabu_max_iterations = 200;
     config.stagnant_limit = 40;
-    config.max_cycles = 3;
+    config.max_cycles = 6;
     config.max_execution_time = 60.0;
     return config;
 }

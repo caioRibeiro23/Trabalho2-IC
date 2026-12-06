@@ -9,7 +9,8 @@
  * Solução inicial gulosa.
  *
  * Abre K rotas vazias e insere, família por família, exatamente v_l clientes.
- * Se nenhuma ordem cabe em Q, fica a tentativa com menor excesso.
+ * Entre as ordens que cabem em Q, fica a de menor custo.
+ * Se nenhuma couber, fica a tentativa com menor excesso.
  * O excesso é consertado depois, na busca.
  *
  * A versão sem gerador usa a semente 42. A busca passa o gerador da execução.
