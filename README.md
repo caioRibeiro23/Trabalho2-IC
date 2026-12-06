@@ -3,7 +3,7 @@
 DCC136, Inteligência Computacional, UFJF, 2026.3.  
 Caio Ribeiro e Vinicius Campos.
 
-Método planejado: solução gulosa, seguida por um ciclo de Recozido Simulado e
+Método: solução gulosa, seguida por um ciclo de Recozido Simulado e
 Busca Tabu. As instâncias são as de Bernardino e Paias:
 https://familytsp.rd.ciencias.ulisboa.pt/cftsp-instances/
 
@@ -15,12 +15,8 @@ https://familytsp.rd.ciencias.ulisboa.pt/cftsp-instances/
 - `include/operators.hpp` declara Relocate, Swap, 2-opt e In-Out.
 - `include/search.hpp` declara Recozido Simulado, Busca Tabu e o ciclo híbrido.
 - `src/` contém as implementações correspondentes e o programa principal.
-- `experiments/run.cpp` é o ponto de entrada dos experimentos.
+- `experiments/run.cpp` é o ponto de entrada da bateria.
 - `CMakeLists.txt` configura a compilação com CMake e C++17.
-
-As funções do algoritmo permanecem sem implementação. Seus corpos lançam
-`std::logic_error` (ou exibem uma mensagem nos pontos de entrada) para indicar
-essa condição.
 
 ## Compilar e executar
 
@@ -61,27 +57,19 @@ cmake --build build --config Release
 
 Após a compilação, os executáveis estarão na pasta `build`.
 
-**Programa principal:**
-
-Recebe como argumento o caminho de uma instância:
-
-```powershell
-.\build\f_cvrp_main.exe caminho\da\instancia.txt
-```
-
-Exemplo:
+**Programa principal.** Roda uma instância, com 3 ciclos:
 
 ```powershell
 .\build\f_cvrp_main.exe instances\exemplo.txt
 ```
 
-**Executar os experimentos:**
+**Bateria.** Recebe a pasta das instâncias. Cada arquivo roda com as sementes 1 a 10 e com 6 ciclos. O resumo sai em `resultados/resumo.csv`.
 
 ```powershell
-.\build\f_cvrp_experiments.exe
+.\build\f_cvrp_experiments.exe instances\simetricas
 ```
 
-> **Observação:** os algoritmos ainda não foram implementados. Portanto, os executáveis servem para verificar a estrutura do projeto e informar quais funcionalidades ainda estão pendentes.
+A bateria descrita no relatório é essa, com 6 ciclos. O `f_cvrp_main` permanece em 3. Os testes do ciclo usam 1 e 3 ciclos.
 
 ### 4. Recompilar após alterações
 
